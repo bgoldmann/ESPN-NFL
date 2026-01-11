@@ -1,0 +1,106 @@
+"""ESPN weather MCP tool."""
+
+import json
+from typing import Any, Dict
+from mcp.types import Tool, TextContent
+
+from espn_nfl_mcp.api.weather import WeatherAPI
+from espn_nfl_mcp.schemas.weather import WeatherResponse
+from espn_nfl_mcp.cache import CacheManager
+from espn_nfl_mcp.utils import validate_event_id
+
+
+class WeatherTool:
+    """ESPN weather MCP tool."""
+    
+    def __init__(self, weather_api: WeatherAPI, cache_manager: CacheManager):
+        """
+        Initialize weather tool.
+        
+        Args:
+            weather_api: Weather API client instance
+            cache_manager: Cache manager instance
+        """
+        self.weather_api = weather_api
+        self.cache_manager = cache_manager
+    
+    def get_tool_definition(self) -> Tool:
+        """
+        Get MCP tool definition.
+        
+        Returns:
+            Tool definition
+        """
+        return Tool(
+            name="espn_weather",
+            description="Get NFL game weather conditions for a specific game",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "event_id": {
+                        "type": "string",
+                        "description": "ESPN event ID for the game",
+                    },
+                },
+                "required": ["event_id"],
+            },
+        )
+    
+    async def handle(self, arguments: Dict[str, Any]) -> list[TextContent]:
+        """
+        Handle tool call.
+        
+        Args:
+            arguments: Tool arguments
+        
+        Returns:
+            Tool response content
+        """
+        # Extract parameters
+        event_id = arguments.get("event_id")
+        
+        if not event_id:
+            error_response = {"error": "event_id is required"}
+            return [TextContent(type="text", text=json.dumps(error_response, indent=2))]
+        
+        if not validate_event_id(event_id):
+            error_response = {"error": f"Invalid event_id format: {event_id}"}
+            return [TextContent(type="text", text=json.dumps(error_response, indent=2))]
+        
+        # Build cache key
+        cache_key = f"weather:{event_id}"
+        
+        # Use completed cache (weather doesn't change much after game)
+        cache_type = "completed"
+        
+        # Check cache first
+        cached_response = self.cache_manager.get(cache_key, cache_type=cache_type)
+        if cached_response:
+            return [TextContent(type="text", text=json.dumps(cached_response, indent=2))]
+        
+        try:
+            # Get weather from API (extracted from summary)
+            raw_response = await self.weather_api.get_weather(event_id)
+            
+            # Extract weather
+            weather_data = self.weather_api.extract_weather(raw_response, event_id)
+            
+            # Validate response with Pydantic
+            weather_response = WeatherResponse(**weather_data)
+            
+            # Convert to dict for JSON serialization
+            response_dict = weather_response.model_dump()
+            
+            # Cache response
+            self.cache_manager.set(cache_key, response_dict, cache_type=cache_type)
+            
+            return [TextContent(type="text", text=json.dumps(response_dict, indent=2))]
+        
+        except Exception as e:
+            # Return error response
+            error_response = {
+                "error": str(e),
+                "event_id": event_id,
+            }
+            return [TextContent(type="text", text=json.dumps(error_response, indent=2))]
+

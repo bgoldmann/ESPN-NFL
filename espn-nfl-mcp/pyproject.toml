@@ -1,0 +1,89 @@
+[project]
+name = "espn-nfl-mcp"
+version = "2.0.0"
+description = "ESPN NFL Model Context Protocol Server"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    {name = "Goldmann LLC", email = "dev@goldmannllc.com"}
+]
+license = {text = "MIT"}
+keywords = ["espn", "nfl", "mcp", "model-context-protocol", "sports", "api"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+]
+
+dependencies = [
+    "mcp>=0.1.0",
+    "httpx>=0.25.0",
+    "pydantic>=2.5.0",
+    "cachetools>=5.3.0",
+    "tenacity>=8.2.0",
+    "structlog>=23.2.0",
+    "python-dateutil>=2.8.0",
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-mock>=3.11.0",
+    "pytest-cov>=4.1.0",
+    "black>=23.7.0",
+    "mypy>=1.5.0",
+    "ruff>=0.0.280",
+]
+
+[project.urls]
+Homepage = "https://github.com/goldmannllc/espn-nfl-mcp"
+Repository = "https://github.com/goldmannllc/espn-nfl-mcp"
+Documentation = "https://github.com/goldmannllc/espn-nfl-mcp/docs"
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.black]
+line-length = 100
+target-version = ['py310']
+include = '\.pyi?$'
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+addopts = [
+    "--cov=espn_nfl_mcp",
+    "--cov-report=term-missing",
+    "--cov-report=html",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+ignore = ["E501"]  # Line too long (handled by black)
+

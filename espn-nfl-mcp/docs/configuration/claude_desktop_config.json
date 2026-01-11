@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "espn-nfl-mcp": {
+      "command": "/Users/berniegoldmann/Desktop/Project/ESPN NFL/espn-nfl-mcp/venv/bin/python3",
+      "args": [
+        "-m",
+        "espn_nfl_mcp.server"
+      ],
+      "cwd": "/Users/berniegoldmann/Desktop/Project/ESPN NFL/espn-nfl-mcp"
+    }
+  }
+}
+

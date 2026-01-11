@@ -1,0 +1,71 @@
+services:
+  espn-nfl-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: espn-nfl-mcp:latest
+    container_name: espn-nfl-mcp-server
+    restart: unless-stopped
+    
+    # For stdio mode (default MCP protocol)
+    stdin_open: true
+    tty: true
+    
+    # For HTTP mode (alternative)
+    # ports:
+    #   - "8000:8000"
+    
+    # Environment variables
+    environment:
+      # Rate limiting
+      - ESPN_RATE_LIMIT=1.0
+      - ESPN_TIMEOUT=10.0
+      - ESPN_MAX_RETRIES=3
+      
+      # Cache configuration
+      - CACHE_MAX_SIZE=500
+      - CACHE_LIVE_TTL=30
+      - CACHE_COMPLETED_TTL=300
+      - CACHE_STATIC_TTL=3600
+      
+      # Logging
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+      
+      # Python
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+    
+    # Volume for persistent cache (optional)
+    # volumes:
+    #   - mcp-cache:/app/cache
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import sys; sys.path.insert(0, 'src'); from espn_nfl_mcp.server import app; print('OK')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+    
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# Optional volume for persistent cache
+# volumes:
+#   mcp-cache:
+
